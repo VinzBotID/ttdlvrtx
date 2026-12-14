@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTok Downloader By Vortex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EAE8E3; --text: #1A1A1A; --border: #1A1A1A; --surface: #F4F2ED;
+    --btn-primary: #1A1A1A; --btn-primary-text: #EAE8E3;
+    --shadow: 4px 4px 0px #1A1A1A; --shadow-active: 0px 0px 0px #1A1A1A;
+    --input-bg: transparent;
+    --font-main: 'Space Grotesk', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #121212; --text: #EAE8E3; --border: #EAE8E3; --surface: #1E1E1E;
+    --btn-primary: #EAE8E3; --btn-primary-text: #121212;
+    --shadow: 4px 4px 0px #EAE8E3; --shadow-active: 0px 0px 0px #EAE8E3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background-color: var(--bg); color: var(--text); font-family: var(--font-main);
+    transition: background-color 0.3s, color 0.3s; min-height: 100vh;
+    display: flex; flex-direction: column; overflow-x: hidden;
+  }
+
+  /* --- HEADER --- */
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 24px; border-bottom: 2px solid var(--border);
+    position: sticky; top: 0; background-color: var(--bg); z-index: 100;
+  }
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 40px; height: 40px; background-color: var(--text); color: var(--bg);
+    display: flex; justify-content: center; align-items: center; border-radius: 8px;
+  }
+  .logo-text { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+  .header-actions { display: flex; gap: 16px; align-items: center; }
+
+  .icon-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 24px; height: 24px; stroke: var(--text); stroke-width: 2; fill: none; transition: transform 0.1s; }
+  .icon-btn:active svg { transform: scale(0.9); }
+
+  /* --- SIDEBAR (Hanya 2 Menu) --- */
+  .sidebar {
+    position: fixed; top: 0; right: -300px; width: 300px; height: 100vh;
+    background-color: var(--surface); border-left: 2px solid var(--border);
+    z-index: 200; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .sidebar.open { right: 0; }
+  .sidebar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 8px;
+  }
+  .sidebar-title { font-weight: 700; font-family: var(--font-mono); text-transform: uppercase; }
+  .sidebar-link {
+    display: flex; align-items: center; gap: 12px; text-decoration: none;
+    color: var(--text); font-weight: 600; padding: 16px;
+    border: 2px solid var(--border); border-radius: 12px; background-color: var(--bg);
+    box-shadow: var(--shadow); transition: all 0.1s ease;
+  }
+  .sidebar-link:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .sidebar-link svg { width: 20px; height: 20px; fill: currentColor; }
+
+  .overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.5); z-index: 150; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .overlay.active { opacity: 1; pointer-events: auto; }
+
+  /* --- MAIN --- */
+  main {
+    padding: 24px; max-width: 480px; margin: 0 auto; width: 100%;
+    flex: 1; display: flex; flex-direction: column; gap: 24px;
+  }
+
+  .stagger-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; line-height: 1.2; }
+  .stagger-word { display: inline-block; opacity: 0; transform: translateY(10px); animation: fadeUp 0.4s forwards; }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+  .form-group { display: flex; flex-direction: column; gap: 12px; }
+  .label-row { display: flex; align-items: baseline; gap: 8px; }
+  label { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .label-hint { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text); opacity: 0.6; letter-spacing: 1px; text-transform: uppercase; }
+
+  input[type="text"] {
+    width: 100%; padding: 16px; font-size: 0.95rem; font-family: var(--font-main);
+    font-weight: 600; background-color: var(--input-bg); border: 2px solid var(--border);
+    border-radius: 12px; color: var(--text); outline: none; transition: border-color 0.2s;
+  }
+  input[type="text"]::placeholder { color: var(--text); opacity: 0.4; font-weight: 400; }
+  input[type="text"]:focus { border-color: var(--text); box-shadow: 2px 2px 0px var(--border); }
+
+  .btn-main {
+    width: 100%; padding: 16px; font-size: 1rem; font-family: var(--font-main);
+    font-weight: 700; border: 2px solid var(--border); border-radius: 12px;
+    background-color: var(--btn-primary); color: var(--btn-primary-text);
+    cursor: pointer; box-shadow: var(--shadow); transition: all 0.1s ease;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+  }
+  .btn-main:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .btn-main:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .btn-main svg { width: 20px; height: 20px; fill: currentColor; }
+
+  /* Result Card */
+  .result-container { display: none; flex-direction: column; gap: 16px; margin-top: 8px; }
+  .result-container.show { display: flex; }
+
+  .media-card {
+    border: 2px solid var(--border); border-radius: 16px; overflow: hidden;
+    box-shadow: var(--shadow); background-color: var(--surface);
+    display: flex; flex-direction: column;
+  }
+  .video-wrapper {
+    position: relative; background: #000; width: 100%;
+    display: flex; justify-content: center; align-items: center;
+    max-height: 420px; overflow: hidden;
+  }
+  .video-wrapper video {
+    width: 100%; max-height: 420px; object-fit: contain; display: block;
+  }
+  .duration-badge {
+    position: absolute; bottom: 10px; right: 10px;
+    font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+    padding: 4px 8px; background: rgba(0,0,0,0.75); color: #fff;
+    border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.25);
+    letter-spacing: 0.5px;
+  }
+
+  .media-info {
+    padding: 14px; display: flex; flex-direction: column; gap: 6px;
+    border-bottom: 2px solid var(--border);
+  }
+  .media-title {
+    font-weight: 600; font-size: 0.9rem; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    word-break: break-word;
+  }
+  .media-meta {
+    font-family: var(--font-mono); font-size: 0.75rem; opacity: 0.7;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .download-options {
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .options-title {
+    font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase;
+    opacity: 0.7; margin-bottom: 2px;
+  }
+
+  .btn-download-final {
+    width: 100%; padding: 14px; font-size: 0.95rem;
+    font-family: var(--font-main); font-weight: 700;
+    border: 2px solid var(--border); border-radius: 10px;
+    background-color: var(--btn-primary); color: var(--btn-primary-text);
+    cursor: pointer; box-shadow: var(--shadow);
+    transition: all 0.1s ease;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+  }
+  .btn-download-final:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .btn-download-final:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .btn-download-final svg {
+    width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* Spinner */
+  .spinner {
+    width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3);
+    border-radius: 50%; border-top-color: var(--btn-primary-text);
+    animation: spin 0.8s linear infinite;
+  }
+  [data-theme="dark"] .spinner { border-color: rgba(0,0,0,0.3); border-top-color: var(--btn-primary-text); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .status-text {
+    font-family: var(--font-mono); font-size: 0.8rem; text-align: center;
+    margin-top: -8px; min-height: 16px; word-break: break-word; line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- SIDEBAR (2 Menu) -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">MENU UTAMA</span>
+      <button class="icon-btn" id="closeSidebar">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <a href="https://vortexx.biz.id" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Website Utama
+    </a>
+
+    <a href="https://whatsapp.com/channel/0029Vb65oya2Jl8IkD5zyM2a" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Saluran WhatsApp
+    </a>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">
+        <!-- LOGO TIKTOK ASLI -->
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+        </svg>
+      </div>
+      <span class="logo-text">Vortex TT</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle Tema">
+        <svg id="icon-sun" viewBox="0 0 24 24" style="display:none;"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+      <button class="icon-btn" id="openSidebar" aria-label="Buka Menu">
+        <svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <div>
+      <h1 class="stagger-title" id="mainTitle">TikTok Downloader</h1>
+      <p class="label-hint" style="margin-top: 4px;">Unduh Video TikTok Tanpa Watermark</p>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label for="ttUrl">LINK TIKTOK</label>
+        <span class="label-hint">Wajib Diisi</span>
+      </div>
+      <input type="text" id="ttUrl" placeholder="https://vt.tiktok.com/..." autocomplete="off">
+    </div>
+
+    <button class="btn-main" id="generateBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Ambil Video Sekarang!
+    </button>
+
+    <div class="status-text" id="statusText"></div>
+
+    <div class="result-container" id="resultContainer"></div>
+  </main>
+
+<script>
+  const API_BASE = 'https://apiii-xrina.my.id/download/tiktok2';
+
+  const ttUrlInput = document.getElementById('ttUrl');
+  const generateBtn = document.getElementById('generateBtn');
+  const statusText = document.getElementById('statusText');
+  const resultContainer = document.getElementById('resultContainer');
+
+  const themeToggle = document.getElementById('themeToggle');
+  const iconSun = document.getElementById('icon-sun');
+  const iconMoon = document.getElementById('icon-moon');
+  const openSidebarBtn = document.getElementById('openSidebar');
+  const closeSidebarBtn = document.getElementById('closeSidebar');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+
+  function init() {
+    initTheme();
+    staggerText(document.getElementById('mainTitle'));
+  }
+
+  function staggerText(element) {
+    const text = element.innerText;
+    element.innerHTML = '';
+    text.split(' ').forEach((word, index) => {
+      const span = document.createElement('span');
+      span.innerText = word + ' ';
+      span.className = 'stagger-word';
+      span.style.animationDelay = `${index * 0.1}s`;
+      element.appendChild(span);
+    });
+  }
+
+  // --- FORMAT DURASI ---
+  function formatDuration(seconds) {
+    if (!seconds || isNaN(seconds)) return '00:00';
+    const s = Math.floor(seconds);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  // --- GENERATE LOGIC ---
+  generateBtn.addEventListener('click', async () => {
+    const url = ttUrlInput.value.trim();
+
+    if (!url) {
+      statusText.innerHTML = '<span style="color: #ff6b6b;">Link TikTok wajib diisi!</span>';
+      ttUrlInput.focus();
+      return;
+    }
+
+    if (!url.includes('tiktok.com')) {
+      statusText.innerHTML = '<span style="color: #ff6b6b;">Link tidak valid. Harus dari tiktok.com</span>';
+      return;
+    }
+
+    resultContainer.innerHTML = '';
+    resultContainer.classList.remove('show');
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = '<div class="spinner"></div> Memproses...';
+    statusText.innerHTML = 'Mengambil data dari TikTok...';
+
+    try {
+      const apiUrl = `${API_BASE}?url=${encodeURIComponent(url)}`;
+      const response = await fetch(apiUrl);
+      const json = await response.json();
+
+      console.log('API Response:', json);
+
+      if (!json || !json.status || !json.data) {
+        throw new Error('Gagal mengambil data. Pastikan link valid & publik.');
+      }
+
+      renderResult(json.data);
+      statusText.innerHTML = '<span style="color: #10b981;">Berhasil! Klik tombol download.</span>';
+
+    } catch (error) {
+      console.error(error);
+      statusText.innerHTML = `<span style="color: #ff6b6b;">${error.message || 'Terjadi kesalahan. Coba lagi.'}</span>`;
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = '<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg> Ambil Video Sekarang!';
+    }
+  });
+
+  // --- RENDER HASIL ---
+  function renderResult(data) {
+    const downloadUrl = data.downloadUrl || data.play || data.video || '';
+    const title = data.title || 'TikTok Video';
+    const duration = data.duration || 0;
+
+    if (!downloadUrl) {
+      throw new Error('Link download tidak ditemukan dalam respon API.');
+    }
+
+    const card = document.createElement('div');
+    card.className = 'media-card';
+
+    // Video Preview
+    const videoWrapper = document.createElement('div');
+    videoWrapper.className = 'video-wrapper';
+
+    const videoEl = document.createElement('video');
+    videoEl.src = downloadUrl;
+    videoEl.controls = true;
+    videoEl.playsInline = true;
+    videoEl.preload = 'metadata';
+    videoEl.setAttribute('referrerpolicy', 'no-referrer');
+    videoEl.onerror = () => {
+      videoWrapper.innerHTML = '<div style="padding: 40px; color: #fff; font-family: var(--font-mono); font-size: 0.75rem; text-align: center;">Preview tidak tersedia.<br>Silakan klik Download.</div>';
+    };
+    videoWrapper.appendChild(videoEl);
+
+    if (duration > 0) {
+      const durBadge = document.createElement('div');
+      durBadge.className = 'duration-badge';
+      durBadge.textContent = formatDuration(duration);
+      videoWrapper.appendChild(durBadge);
+    }
+
+    card.appendChild(videoWrapper);
+
+    // Info
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'media-info';
+    infoDiv.innerHTML = `
+      <div class="media-title">${escapeHtml(title)}</div>
+      <div class="media-meta">
+        <span>Durasi: ${formatDuration(duration)}</span>
+      </div>
+    `;
+    card.appendChild(infoDiv);
+
+    // Options
+    const optionsDiv = document.createElement('div');
+    optionsDiv.className = 'download-options';
+
+    const optTitle = document.createElement('div');
+    optTitle.className = 'options-title';
+    optTitle.textContent = 'Download';
+    optionsDiv.appendChild(optTitle);
+
+    const downloadBtn = document.createElement('button');
+    downloadBtn.className = 'btn-download-final';
+    downloadBtn.innerHTML = `
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Download Video TikTok</span>
+    `;
+
+    downloadBtn.addEventListener('click', () => {
+      const cleanName = title.replace(/[^a-z0-9]/gi, '_').substring(0, 30).toLowerCase();
+      const filename = `tiktok_${cleanName}.mp4`;
+      downloadMedia(downloadUrl, filename, downloadBtn);
+    });
+
+    optionsDiv.appendChild(downloadBtn);
+    card.appendChild(optionsDiv);
+
+    resultContainer.appendChild(card);
+    resultContainer.classList.add('show');
+  }
+
+  // --- FUNGSI DOWNLOAD ---
+  async function downloadMedia(url, filename, btnElement) {
+    const originalHTML = btnElement.innerHTML;
+    btnElement.innerHTML = '<span>Mengunduh...</span>';
+    btnElement.disabled = true;
+
+    try {
+      const response = await fetch(url, { mode: 'cors' });
+      if (!response.ok) throw new Error('Fetch failed');
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+
+      statusText.innerHTML = '<span style="color: #10b981;">Berhasil diunduh!</span>';
+      btnElement.innerHTML = originalHTML;
+      btnElement.disabled = false;
+    } catch (err) {
+      console.warn('Fetch CORS gagal, fallback ke direct open:', err);
+      window.open(url, '_blank');
+      statusText.innerHTML = '<span style="color: #ffb86b;">Dibuka di tab baru. Klik kanan video lalu "Simpan".</span>';
+      btnElement.innerHTML = originalHTML;
+      btnElement.disabled = false;
+    }
+  }
+
+  // --- ESCAPE HTML ---
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // --- THEME TOGGLE ---
+  function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+  }
+
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    updateThemeIcon(next);
+  });
+
+  function updateThemeIcon(theme) {
+    if (theme === 'dark') {
+      iconSun.style.display = 'block';
+      iconMoon.style.display = 'none';
+    } else {
+      iconSun.style.display = 'none';
+      iconMoon.style.display = 'block';
+    }
+  }
+
+  // --- SIDEBAR ---
+  function toggleMenu(open) {
+    if (open) {
+      sidebar.classList.add('open');
+      overlay.classList.add('active');
+    } else {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    }
+  }
+
+  openSidebarBtn.addEventListener('click', () => toggleMenu(true));
+  closeSidebarBtn.addEventListener('click', () => toggleMenu(false));
+  overlay.addEventListener('click', () => toggleMenu(false));
+
+  // Enter key pada input
+  ttUrlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateBtn.click();
+  });
+
+  init();
+</script>
+</body>
+</html>
